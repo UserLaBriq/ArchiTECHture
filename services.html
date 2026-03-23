@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Services — Architechture | Gland, Suisse</title>
+    <meta name="description" content="Services architecturaux : conseil, pilotage de projet, mandat d'architecte et optimisation patrimoniale en Suisse.">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        'arch-dark': '#fafafa',
+                        'arch-gray': '#f5f5f5',
+                        'arch-light': '#1a1a1a',
+                        'arch-accent': '#2d2d2d',
+                        'arch-muted': '#666666'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { cursor: none; }
+        
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.6s cubic-bezier(0.65, 0, 0.35, 1), visibility 0.6s;
+        }
+        #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        .loader-line {
+            width: 1px;
+            height: 0;
+            background: #2d2d2d;
+            animation: loadLine 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+        @keyframes loadLine { to { height: 80px; } }
+        
+        .loader-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            color: #2d2d2d;
+            margin-top: 1.5rem;
+            opacity: 0;
+            animation: fadeIn 0.4s ease 0.6s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9998;
+            pointer-events: none;
+        }
+        .cursor-dot { width: 5px; height: 5px; background: #2d2d2d; }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(45, 45, 45, 0.4);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+        }
+        .cursor-outline.hover {
+            width: 60px;
+            height: 60px;
+            background: rgba(45, 45, 45, 0.08);
+            border-color: #2d2d2d;
+        }
+        .cursor-outline.click {
+            width: 30px;
+            height: 30px;
+            background: rgba(45, 45, 45, 0.2);
+        }
+
+        .blueprint-grid {
+            background-image: 
+                linear-gradient(rgba(45, 45, 45, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 45, 45, 0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .display-outline {
+            -webkit-text-stroke: 1px #2d2d2d;
+            color: transparent;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        .nav-link { position: relative; overflow: hidden; }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: #2d2d2d;
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+        .nav-link.active { color: #2d2d2d; }
+
+        .btn-arch {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-arch::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: #2d2d2d;
+            transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: -1;
+        }
+        .btn-arch:hover::before { left: 0; }
+        .btn-arch:hover { color: #ffffff; }
+
+        .service-card {
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .service-card:hover {
+            transform: translateY(-8px);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f5f5f5; }
+        ::-webkit-scrollbar-thumb { background: #2d2d2d; }
+
+        ::selection { background: #2d2d2d; color: #ffffff; }
+
+        @media (pointer: coarse) {
+            .cursor-dot, .cursor-outline { display: none; }
+            * { cursor: auto; }
+        }
+    </style>
+</head>
+<body class="bg-white text-arch-light font-sans antialiased blueprint-grid">
+
+    <div id="loader">
+        <div class="loader-line"></div>
+        <div class="loader-text">SERVICES</div>
+    </div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 top-0 left-0 px-8 lg:px-16 py-6 transition-all duration-500 bg-white/80 backdrop-blur-md border-b border-gray-200" id="navbar">
+        <div class="max-w-[1800px] mx-auto flex justify-between items-center">
+            <a href="index.html" class="font-display font-bold text-xl tracking-tighter flex items-center gap-2 interactive-element text-gray-900">
+                <span class="text-arch-accent">//</span>
+                <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+            </a>
+            
+            <div class="hidden lg:flex items-center gap-8 font-display text-xs tracking-[0.2em] uppercase text-gray-600">
+                <a href="index.html" class="nav-link interactive-element" data-i18n="nav-home">Accueil</a>
+                <a href="about.html" class="nav-link interactive-element" data-i18n="nav-about">L'Atelier</a>
+                <a href="services.html" class="nav-link active interactive-element" data-i18n="nav-services">Services</a>
+                <a href="process.html" class="nav-link interactive-element" data-i18n="nav-process">Process</a>
+                <a href="projects.html" class="nav-link interactive-element" data-i18n="nav-projects">Projets</a>
+                <a href="partners.html" class="nav-link interactive-element" data-i18n="nav-partners">Partenaires</a>
+                <a href="press.html" class="nav-link interactive-element" data-i18n="nav-press">Presse</a>
+                <a href="contact.html" class="nav-link interactive-element" data-i18n="nav-contact">Contact</a>
+                <div class="flex items-center gap-2 pl-6 border-l border-gray-300 ml-2">
+                    <button class="lang-btn text-gray-900 font-medium interactive-element" data-lang="fr">FR</button>
+                    <span class="text-gray-300 text-[10px]">/</span>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="en">EN</button>
+                </div>
+            </div>
+
+            <button id="mobile-menu-btn" class="lg:hidden text-gray-800 interactive-element">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden lg:hidden absolute top-full left-0 w-full bg-white border-t border-gray-200 p-8 shadow-lg">
+            <div class="flex flex-col gap-6 font-display text-lg uppercase tracking-widest text-gray-800">
+                <a href="index.html" class="hover:text-arch-accent transition-colors">Accueil</a>
+                <a href="about.html" class="hover:text-arch-accent transition-colors">L'Atelier</a>
+                <a href="services.html" class="text-arch-accent">Services</a>
+                <a href="process.html" class="hover:text-arch-accent transition-colors">Process</a>
+                <a href="projects.html" class="hover:text-arch-accent transition-colors">Projets</a>
+                <a href="partners.html" class="hover:text-arch-accent transition-colors">Partenaires</a>
+                <a href="press.html" class="hover:text-arch-accent transition-colors">Presse</a>
+                <a href="contact.html" class="hover:text-arch-accent transition-colors">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-32 pb-16 relative bg-gray-50">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="border-b border-gray-300 pb-8">
+                <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4">Expertise</span>
+                <h1 class="font-display text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-gray-900">
+                    NOS <span class="display-outline">SERVICES</span>
+                </h1>
+                <p class="text-gray-500 max-w-2xl mt-6 text-lg leading-relaxed">
+                    De la première esquisse à la livraison finale, nous accompagnons votre projet architectural avec expertise et rigueur suisse.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Detail -->
+    <section class="py-24 bg-white">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            
+            <!-- Service 1 -->
+            <div class="grid lg:grid-cols-2 gap-16 items-center mb-32 reveal">
+                <div class="order-2 lg:order-1">
+                    <span class="font-display text-8xl font-bold text-gray-200 block mb-4">01</span>
+                    <h2 class="font-display text-3xl md:text-4xl font-bold mb-6 uppercase tracking-wider text-gray-900">Conseil & Pilotage</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6 text-lg">
+                        Vous conseiller pour le pilotage de votre projet dès les premières esquisses jusqu'à la livraison finale. Notre expertise vous guide à chaque étape critique pour garantir la réussite de votre investissement.
+                    </p>
+                    <ul class="space-y-4 text-gray-600 mb-8">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Étude de faisabilité</strong> — Analyse préliminaire et évaluation des contraintes urbanistiques</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Esquisses préliminaires</strong> — Concepts architecturaux et propositions créatives</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Suivi de chantier</strong> — Coordination des intervenants et contrôle qualité</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Gestion des autorisations</strong> — Dossiers administratifs et relations avec les autorités</span>
+                        </li>
+                    </ul>
+                    <a href="contact.html" class="btn-arch border border-gray-900 px-8 py-4 font-display uppercase tracking-[0.15em] text-xs inline-flex items-center gap-3 interactive-element text-gray-900">
+                        Demander un conseil
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                </div>
+                <div class="order-1 lg:order-2 relative">
+                    <div class="aspect-[4/3] bg-gray-100 overflow-hidden shadow-lg">
+                        <img src="http://static.photos/architecture/800x600/77" alt="Conseil et pilotage" class="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700">
+                    </div>
+                    <div class="absolute -bottom-6 -left-6 w-24 h-24 border-l-2 border-b-2 border-gray-900 hidden lg:block"></div>
+                </div>
+            </div>
+
+            <!-- Service 2 -->
+            <div class="grid lg:grid-cols-2 gap-16 items-center mb-32 reveal">
+                <div class="relative">
+                    <div class="aspect-[4/3] bg-gray-100 overflow-hidden shadow-lg">
+                        <img src="http://static.photos/construction/800x600/88" alt="Mandat d'architecte" class="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700">
+                    </div>
+                    <div class="absolute -top-6 -right-6 w-24 h-24 border-t-2 border-r-2 border-gray-900 hidden lg:block"></div>
+                </div>
+                <div>
+                    <span class="font-display text-8xl font-bold text-gray-200 block mb-4">02</span>
+                    <h2 class="font-display text-3xl md:text-4xl font-bold mb-6 uppercase tracking-wider text-gray-900">Mandat d'Architecte</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6 text-lg">
+                        Réaliser votre projet immobilier sous mandat d'architecte ou en entreprise totale, clé en main. De la conception architecturale à la remise des clés, nous gérons l'intégralité de votre construction.
+                    </p>
+                    <ul class="space-y-4 text-gray-600 mb-8">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Plans d'exécution</strong> — Documentation technique détaillée et spécifications</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Soumission entreprises</strong> — Appel d'offres et sélection des artisans</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Direction des travaux</strong> — Supervision complète du chantier</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Livraison clé en main</strong> — Réception des ouvrages et finitions complètes</span>
+                        </li>
+                    </ul>
+                    <a href="contact.html" class="btn-arch border border-gray-900 px-8 py-4 font-display uppercase tracking-[0.15em] text-xs inline-flex items-center gap-3 interactive-element text-gray-900">
+                        Démarrer un projet
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Service 3 -->
+            <div class="grid lg:grid-cols-2 gap-16 items-center reveal">
+                <div class="order-2 lg:order-1">
+                    <span class="font-display text-8xl font-bold text-gray-200 block mb-4">03</span>
+                    <h2 class="font-display text-3xl md:text-4xl font-bold mb-6 uppercase tracking-wider text-gray-900">Optimisation Patrimoniale</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6 text-lg">
+                        Vous conseiller pour l'achat d'un bien, la rénovation et l'optimisation de votre patrimoine immobilier. Maximisez la valeur de vos actifs grâce à notre expertise du marché suisse.
+                    </p>
+                    <ul class="space-y-4 text-gray-600 mb-8">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Analyse d'opportunités</strong> — Étude de rentabilité et potentiel de valorisation</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Rénovation énergétique</strong> — Optimisation thermique et certifications Minergie</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Plus-value immobilière</strong> — Stratégies d'aménagement et transformation</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-gray-900 mt-0.5"></i>
+                            <span><strong>Due diligence</strong> — Audit technique avant acquisition</span>
+                        </li>
+                    </ul>
+                    <a href="contact.html" class="btn-arch border border-gray-900 px-8 py-4 font-display uppercase tracking-[0.15em] text-xs inline-flex items-center gap-3 interactive-element text-gray-900">
+                        Optimiser mon patrimoine
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                </div>
+                <div class="order-1 lg:order-2 relative">
+                    <div class="aspect-[4/3] bg-gray-100 overflow-hidden shadow-lg">
+                        <img src="http://static.photos/estate/800x600/99" alt="Optimisation patrimoniale" class="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700">
+                    </div>
+                    <div class="absolute -bottom-6 -right-6 w-24 h-24 border-r-2 border-b-2 border-gray-900 hidden lg:block"></div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Expertise Banner -->
+    <section class="py-20 bg-gray-50 border-t border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16 text-center reveal">
+            <h3 class="font-display text-2xl md:text-3xl font-bold mb-12 text-gray-900">DOMAINES D'EXPERTISE</h3>
+            <div class="grid md:grid-cols-4 gap-8">
+                <div class="p-6 border border-gray-200 bg-white hover:border-gray-900 transition-colors">
+                    <i data-lucide="home" class="w-8 h-8 mx-auto mb-4 text-gray-900"></i>
+                    <h4 class="font-display text-sm font-bold uppercase tracking-wider text-gray-900">Habitation</h4>
+                    <p class="text-gray-500 text-xs mt-2">Villas, appartements, collectifs</p>
+                </div>
+                <div class="p-6 border border-gray-200 bg-white hover:border-gray-900 transition-colors">
+                    <i data-lucide="building-2" class="w-8 h-8 mx-auto mb-4 text-gray-900"></i>
+                    <h4 class="font-display text-sm font-bold uppercase tracking-wider text-gray-900">Commerce</h4>
+                    <p class="text-gray-500 text-xs mt-2">Boutiques, bureaux, showrooms</p>
+                </div>
+                <div class="p-6 border border-gray-200 bg-white hover:border-gray-900 transition-colors">
+                    <i data-lucide="factory" class="w-8 h-8 mx-auto mb-4 text-gray-900"></i>
+                    <h4 class="font-display text-sm font-bold uppercase tracking-wider text-gray-900">Industrie</h4>
+                    <p class="text-gray-500 text-xs mt-2">Halles, entrepôts, équipements</p>
+                </div>
+                <div class="p-6 border border-gray-200 bg-white hover:border-gray-900 transition-colors">
+                    <i data-lucide="refresh-cw" class="w-8 h-8 mx-auto mb-4 text-gray-900"></i>
+                    <h4 class="font-display text-sm font-bold uppercase tracking-wider text-gray-900">Rénovation</h4>
+                    <p class="text-gray-500 text-xs mt-2">Réhabilitation, transformation</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="py-24 bg-white border-t border-gray-200">
+        <div class="max-w-[1000px] mx-auto px-8 lg:px-16 text-center reveal">
+            <h2 class="font-display text-4xl md:text-5xl font-bold mb-6 text-gray-900">Un projet en tête ?</h2>
+            <p class="text-gray-600 text-lg mb-10 max-w-2xl mx-auto">
+                Contactez-nous pour discuter de votre projet. Nous vous accompagnons de la première idée à la réalisation finale.
+            </p>
+            <a href="contact.html" class="btn-arch bg-gray-900 text-white px-12 py-5 font-display uppercase tracking-[0.15em] text-sm inline-flex items-center gap-3 interactive-element">
+                Prendre rendez-vous
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 pt-24 pb-12 border-t border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="grid md:grid-cols-4 gap-12 mb-16">
+                <div class="md:col-span-2">
+                    <a href="index.html" class="font-display font-bold text-2xl tracking-tighter flex items-center gap-2 mb-6 interactive-element text-gray-900">
+                        <span class="text-arch-accent">//</span>
+                        <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+                    </a>
+                    <p class="text-gray-500 text-sm leading-relaxed max-w-sm mb-6">
+                        Atelier d'architecture Sàrl basé à Gland, Suisse. Réalisation de projets immobiliers sous mandat d'architecte ou en entreprise totale.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Navigation</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li><a href="index.html" class="hover:text-gray-900 transition-colors interactive-element">Accueil</a></li>
+                        <li><a href="about.html" class="hover:text-gray-900 transition-colors interactive-element">L'Atelier</a></li>
+                        <li><a href="services.html" class="hover:text-gray-900 transition-colors interactive-element">Services</a></li>
+                        <li><a href="projects.html" class="hover:text-gray-900 transition-colors interactive-element">Projets</a></li>
+                        <li><a href="contact.html" class="hover:text-gray-900 transition-colors interactive-element">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Contact</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 text-gray-900"></i>
+                            <span>Route de Suisse 42<br>1196 Gland, Suisse</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <i data-lucide="mail" class="w-4 h-4 text-gray-900"></i>
+                            <a href="mailto:contact@architechture.ch" class="hover:text-gray-900 transition-colors">contact@architechture.ch</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500 uppercase tracking-wider">
+                <p>&copy; 2024 Architechture Sàrl. Tous droits réservés.</p>
+                <div class="flex gap-8">
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Mentions légales</a>
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Confidentialité</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        
+        // loading
+        const loader = document.getElementById('loader');
+        setTimeout(() => {
+            loader.classList.add('hidden');
+        }, 1000);
+
+        // Cursor
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const interactiveElements = document.querySelectorAll('.interactive-element, a, button');
+
+        let mouseX = 0, mouseY = 0;
+        let outlineX = 0, outlineY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cursorDot.style.left = mouseX + 'px';
+            cursorDot.style.top = mouseY + 'px';
+        });
+
+        function animateOutline() {
+            outlineX += (mouseX - outlineX) * 0.15;
+            outlineY += (mouseY - outlineY) * 0.15;
+            cursorOutline.style.left = outlineX + 'px';
+            cursorOutline.style.top = outlineY + 'px';
+            requestAnimationFrame(animateOutline);
+        }
+        animateOutline();
+
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hover'));
+        });
+
+        document.addEventListener('mousedown', () => cursorOutline.classList.add('click'));
+        document.addEventListener('mouseup', () => cursorOutline.classList.remove('click'));
+
+        // Mobile menu
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Scroll reveal
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

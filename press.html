@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presse — Architechture | Clipping et articles</title>
+    <meta name="description" content="Retrouvez les articles de presse, parutions médiatiques et références d'Architechture dans les médias spécialisés.">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        'arch-dark': '#fafafa',
+                        'arch-gray': '#f5f5f5',
+                        'arch-light': '#1a1a1a',
+                        'arch-accent': '#2d2d2d',
+                        'arch-muted': '#666666'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { cursor: none; }
+        
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.6s cubic-bezier(0.65, 0, 0.35, 1), visibility 0.6s;
+        }
+        #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        .loader-line {
+            width: 1px;
+            height: 0;
+            background: #2d2d2d;
+            animation: loadLine 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+        @keyframes loadLine { to { height: 80px; } }
+        
+        .loader-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            color: #2d2d2d;
+            margin-top: 1.5rem;
+            opacity: 0;
+            animation: fadeIn 0.4s ease 0.6s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9998;
+            pointer-events: none;
+        }
+        .cursor-dot { width: 5px; height: 5px; background: #2d2d2d; }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(45, 45, 45, 0.4);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+        }
+        .cursor-outline.hover {
+            width: 60px;
+            height: 60px;
+            background: rgba(45, 45, 45, 0.08);
+            border-color: #2d2d2d;
+        }
+        .cursor-outline.click {
+            width: 30px;
+            height: 30px;
+            background: rgba(45, 45, 45, 0.2);
+        }
+
+        .blueprint-grid {
+            background-image: 
+                linear-gradient(rgba(45, 45, 45, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 45, 45, 0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .display-outline {
+            -webkit-text-stroke: 1px #2d2d2d;
+            color: transparent;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        .nav-link { position: relative; overflow: hidden; }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: #2d2d2d;
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+        .nav-link.active { color: #2d2d2d; }
+
+        .btn-arch {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-arch::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: #2d2d2d;
+            transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: -1;
+        }
+        .btn-arch:hover::before { left: 0; }
+        .btn-arch:hover { color: #ffffff; }
+
+        .press-item {
+            transition: all 0.4s ease;
+        }
+        .press-item:hover {
+            background: #fafafa;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f5f5f5; }
+        ::-webkit-scrollbar-thumb { background: #2d2d2d; }
+
+        ::selection { background: #2d2d2d; color: #ffffff; }
+
+        @media (pointer: coarse) {
+            .cursor-dot, .cursor-outline { display: none; }
+            * { cursor: auto; }
+        }
+    </style>
+</head>
+<body class="bg-white text-arch-light font-sans antialiased blueprint-grid">
+
+    <div id="loader">
+        <div class="loader-line"></div>
+        <div class="loader-text">PRESSE</div>
+    </div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 top-0 left-0 px-8 lg:px-16 py-6 transition-all duration-500 bg-white/80 backdrop-blur-md border-b border-gray-200" id="navbar">
+        <div class="max-w-[1800px] mx-auto flex justify-between items-center">
+            <a href="index.html" class="font-display font-bold text-xl tracking-tighter flex items-center gap-2 interactive-element text-gray-900">
+                <span class="text-arch-accent">//</span>
+                <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+            </a>
+            
+            <div class="hidden lg:flex items-center gap-8 font-display text-xs tracking-[0.2em] uppercase text-gray-600">
+                <a href="index.html" class="nav-link interactive-element" data-i18n="nav-home">Accueil</a>
+                <a href="about.html" class="nav-link interactive-element" data-i18n="nav-about">L'Atelier</a>
+                <a href="services.html" class="nav-link interactive-element" data-i18n="nav-services">Services</a>
+                <a href="process.html" class="nav-link interactive-element" data-i18n="nav-process">Process</a>
+                <a href="projects.html" class="nav-link interactive-element" data-i18n="nav-projects">Projets</a>
+                <a href="partners.html" class="nav-link interactive-element" data-i18n="nav-partners">Partenaires</a>
+                <a href="press.html" class="nav-link active interactive-element" data-i18n="nav-press">Presse</a>
+                <a href="contact.html" class="nav-link interactive-element" data-i18n="nav-contact">Contact</a>
+                <div class="flex items-center gap-2 pl-6 border-l border-gray-300 ml-2">
+                    <button class="lang-btn text-gray-900 font-medium interactive-element" data-lang="fr">FR</button>
+                    <span class="text-gray-300 text-[10px]">/</span>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="en">EN</button>
+                </div>
+            </div>
+
+            <button id="mobile-menu-btn" class="lg:hidden text-gray-800 interactive-element">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden lg:hidden absolute top-full left-0 w-full bg-white border-t border-gray-200 p-8 shadow-lg">
+            <div class="flex flex-col gap-6 font-display text-lg uppercase tracking-widest text-gray-800">
+                <a href="index.html" class="hover:text-arch-accent transition-colors">Accueil</a>
+                <a href="about.html" class="hover:text-arch-accent transition-colors">L'Atelier</a>
+                <a href="services.html" class="hover:text-arch-accent transition-colors">Services</a>
+                <a href="process.html" class="hover:text-arch-accent transition-colors">Process</a>
+                <a href="projects.html" class="hover:text-arch-accent transition-colors">Projets</a>
+                <a href="partners.html" class="hover:text-arch-accent transition-colors">Partenaires</a>
+                <a href="press.html" class="text-arch-accent">Presse</a>
+                <a href="contact.html" class="hover:text-arch-accent transition-colors">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-32 pb-16 relative bg-gray-50">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="border-b border-gray-300 pb-8">
+                <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4">Médias</span>
+                <h1 class="font-display text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-gray-900">
+                    CLIPPING & <span class="display-outline">PRESSE</span>
+                </h1>
+                <p class="text-gray-500 max-w-2xl mt-6 text-lg leading-relaxed">
+                    Retrouvez nos apparitions dans les médias spécialisés, articles de presse et références architecturales.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Press Content -->
+    <section class="py-24 bg-white">
+        <div class="max-w-[1200px] mx-auto px-8 lg:px-16">
+            
+            <!-- Press Grid -->
+            <div class="space-y-1 border-t border-gray-200">
+                
+                <!-- Press Item 1 -->
+                <div class="press-item border-b border-gray-200 p-8 reveal cursor-pointer interactive-element">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-4 mb-2">
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-400 font-display">2024</span>
+                                <span class="w-8 h-[1px] bg-gray-300"></span>
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">Architecture & Design</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-gray-900 mb-2">L'architecture contemporaine à Gland</h3>
+                            <p class="text-gray-600 text-sm">Portrait de l'atelier Architechture et approche innovante des projets résidentiels dans la région lémanique.</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs text-gray-400 uppercase tracking-wider">À paraître</span>
+                            <i data-lucide="external-link" class="w-5 h-5 text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Press Item 2 -->
+                <div class="press-item border-b border-gray-200 p-8 reveal cursor-pointer interactive-element" style="transition-delay: 0.1s;">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-4 mb-2">
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-400 font-display">2023</span>
+                                <span class="w-8 h-[1px] bg-gray-300"></span>
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500"> immobilier.ch</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-gray-900 mb-2">Rénovation et patrimoine : les bonnes pratiques</h3>
+                            <p class="text-gray-600 text-sm">Conseils d'experts pour l'optimisation et la rénovation de biens immobiliers en Suisse romande.</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs text-gray-400 uppercase tracking-wider">Web</span>
+                            <i data-lucide="external-link" class="w-5 h-5 text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Press Item 3 -->
+                <div class="press-item border-b border-gray-200 p-8 reveal cursor-pointer interactive-element" style="transition-delay: 0.2s;">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-4 mb-2">
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-400 font-display">2022</span>
+                                <span class="w-8 h-[1px] bg-gray-300"></span>
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">24heures</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-gray-900 mb-2">Construction durable : focus sur les acteurs locaux</h3>
+                            <p class="text-gray-600 text-sm">Article sur les entreprises d'architecture engagées dans la construction durable sur la Côte.</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs text-gray-400 uppercase tracking-wider">Presse</span>
+                            <i data-lucide="external-link" class="w-5 h-5 text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Press Item 4 -->
+                <div class="press-item border-b border-gray-200 p-8 reveal cursor-pointer interactive-element">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-4 mb-2">
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-400 font-display">2021</span>
+                                <span class="w-8 h-[1px] bg-gray-300"></span>
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">Archispace</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-gray-900 mb-2">Villa contemporaine à Nyon</h3>
+                            <p class="text-gray-600 text-sm">Présentation d'un projet résidentiel moderne alliant esthétique minimaliste et performance énergétique.</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs text-gray-400 uppercase tracking-wider">Magazine</span>
+                            <i data-lucide="external-link" class="w-5 h-5 text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Press Item 5 -->
+                <div class="press-item border-b border-gray-200 p-8 reveal cursor-pointer interactive-element" style="transition-delay: 0.1s;">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-4 mb-2">
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-400 font-display">2020</span>
+                                <span class="w-8 h-[1px] bg-gray-300"></span>
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">Côté Maison</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-gray-900 mb-2">Réhabilitation d'une ferme vaudoise</h3>
+                            <p class="text-gray-600 text-sm">Transformation d'une ancienne bâtisse agricole en maison familiale contemporaine.</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs text-gray-400 uppercase tracking-wider">Publication</span>
+                            <i data-lucide="external-link" class="w-5 h-5 text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Coming Soon -->
+            <div class="mt-16 p-8 bg-gray-50 border border-gray-200 text-center reveal">
+                <i data-lucide="newspaper" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                <p class="text-gray-600 text-sm max-w-md mx-auto">
+                    Cette section est régulièrement mise à jour avec nos dernières apparitions médiatiques et publications.
+                </p>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="py-24 bg-gray-900 text-white">
+        <div class="max-w-[800px] mx-auto px-8 lg:px-16 text-center reveal">
+            <h2 class="font-display text-3xl md:text-4xl font-bold mb-6 uppercase tracking-wider">Restez informé</h2>
+            <p class="text-gray-300 mb-8 max-w-lg mx-auto">
+                Abonnez-vous à notre newsletter pour recevoir nos dernières actualités, projets et articles de presse.
+            </p>
+            <form class="flex flex-col md:flex-row gap-4 max-w-md mx-auto">
+                <input type="email" placeholder="Votre email" class="flex-1 bg-white/10 border border-white/20 px-6 py-4 text-white placeholder-gray-400 focus:outline-none focus:border-white font-display text-sm">
+                <button type="submit" class="btn-arch bg-white text-gray-900 px-8 py-4 font-display uppercase tracking-[0.15em] text-xs hover:bg-gray-200 transition-colors">
+                    S'inscrire
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 pt-24 pb-12 border-t border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="grid md:grid-cols-4 gap-12 mb-16">
+                <div class="md:col-span-2">
+                    <a href="index.html" class="font-display font-bold text-2xl tracking-tighter flex items-center gap-2 mb-6 interactive-element text-gray-900">
+                        <span class="text-arch-accent">//</span>
+                        <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+                    </a>
+                    <p class="text-gray-500 text-sm leading-relaxed max-w-sm mb-6">
+                        Atelier d'architecture Sàrl basé à Gland, Suisse. Réalisation de projets immobiliers sous mandat d'architecte ou en entreprise totale.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Navigation</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li><a href="index.html" class="hover:text-gray-900 transition-colors interactive-element">Accueil</a></li>
+                        <li><a href="about.html" class="hover:text-gray-900 transition-colors interactive-element">L'Atelier</a></li>
+                        <li><a href="services.html" class="hover:text-gray-900 transition-colors interactive-element">Services</a></li>
+                        <li><a href="process.html" class="hover:text-gray-900 transition-colors interactive-element">Process</a></li>
+                        <li><a href="projects.html" class="hover:text-gray-900 transition-colors interactive-element">Projets</a></li>
+                        <li><a href="press.html" class="hover:text-gray-900 transition-colors interactive-element">Presse</a></li>
+                        <li><a href="contact.html" class="hover:text-gray-900 transition-colors interactive-element">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Contact</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 text-gray-900"></i>
+                            <span>Route de Suisse 42<br>1196 Gland, Suisse</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <i data-lucide="mail" class="w-4 h-4 text-gray-900"></i>
+                            <a href="mailto:contact@architechture.ch" class="hover:text-gray-900 transition-colors">contact@architechture.ch</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500 uppercase tracking-wider">
+                <p>&copy; 2024 Architechture Sàrl. Tous droits réservés.</p>
+                <div class="flex gap-8">
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Mentions légales</a>
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Confidentialité</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        
+        // small loader
+        const loader = document.getElementById('loader');
+        setTimeout(() => {
+            loader.classList.add('hidden');
+        }, 1000);
+
+        // Cursor
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const interactiveElements = document.querySelectorAll('.interactive-element, a, button');
+
+        let mouseX = 0, mouseY = 0;
+        let outlineX = 0, outlineY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cursorDot.style.left = mouseX + 'px';
+            cursorDot.style.top = mouseY + 'px';
+        });
+
+        function animateOutline() {
+            outlineX += (mouseX - outlineX) * 0.15;
+            outlineY += (mouseY - outlineY) * 0.15;
+            cursorOutline.style.left = outlineX + 'px';
+            cursorOutline.style.top = outlineY + 'px';
+            requestAnimationFrame(animateOutline);
+        }
+        animateOutline();
+
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hover'));
+        });
+
+        document.addEventListener('mousedown', () => cursorOutline.classList.add('click'));
+        document.addEventListener('mouseup', () => cursorOutline.classList.remove('click'));
+
+        // Mobile menu
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Scroll reveal
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

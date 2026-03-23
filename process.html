@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process — Architechture | Notre méthode de travail</title>
+    <meta name="description" content="Découvrez notre processus de travail architectural : esquisse, conception, autorisation, réalisation et livraison.">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        'arch-dark': '#fafafa',
+                        'arch-gray': '#f5f5f5',
+                        'arch-light': '#1a1a1a',
+                        'arch-accent': '#2d2d2d',
+                        'arch-muted': '#666666'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { cursor: none; }
+        
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.6s cubic-bezier(0.65, 0, 0.35, 1), visibility 0.6s;
+        }
+        #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        .loader-line {
+            width: 1px;
+            height: 0;
+            background: #2d2d2d;
+            animation: loadLine 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+        @keyframes loadLine { to { height: 80px; } }
+        
+        .loader-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            color: #2d2d2d;
+            margin-top: 1.5rem;
+            opacity: 0;
+            animation: fadeIn 0.4s ease 0.6s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9998;
+            pointer-events: none;
+        }
+        .cursor-dot { width: 5px; height: 5px; background: #2d2d2d; }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(45, 45, 45, 0.4);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+        }
+        .cursor-outline.hover {
+            width: 60px;
+            height: 60px;
+            background: rgba(45, 45, 45, 0.08);
+            border-color: #2d2d2d;
+        }
+        .cursor-outline.click {
+            width: 30px;
+            height: 30px;
+            background: rgba(45, 45, 45, 0.2);
+        }
+
+        .blueprint-grid {
+            background-image: 
+                linear-gradient(rgba(45, 45, 45, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 45, 45, 0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .display-outline {
+            -webkit-text-stroke: 1px #2d2d2d;
+            color: transparent;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        .nav-link { position: relative; overflow: hidden; }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: #2d2d2d;
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+        .nav-link.active { color: #2d2d2d; }
+
+        .btn-arch {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-arch::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: #2d2d2d;
+            transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: -1;
+        }
+        .btn-arch:hover::before { left: 0; }
+        .btn-arch:hover { color: #ffffff; }
+
+        .process-step {
+            position: relative;
+        }
+        
+        .process-number {
+            font-size: 8rem;
+            font-weight: 700;
+            line-height: 1;
+            color: transparent;
+            -webkit-text-stroke: 1px #e5e7eb;
+            transition: all 0.5s ease;
+        }
+        
+        .process-step:hover .process-number {
+            -webkit-text-stroke: 1px #2d2d2d;
+        }
+
+        .process-line {
+            position: absolute;
+            left: 50%;
+            top: 100%;
+            width: 1px;
+            height: 100px;
+            background: linear-gradient(to bottom, #2d2d2d, transparent);
+            transform: translateX(-50%);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f5f5f5; }
+        ::-webkit-scrollbar-thumb { background: #2d2d2d; }
+
+        ::selection { background: #2d2d2d; color: #ffffff; }
+
+        @media (pointer: coarse) {
+            .cursor-dot, .cursor-outline { display: none; }
+            * { cursor: auto; }
+        }
+    </style>
+</head>
+<body class="bg-white text-arch-light font-sans antialiased blueprint-grid">
+
+    <div id="loader">
+        <div class="loader-line"></div>
+        <div class="loader-text">PROCESS</div>
+    </div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 top-0 left-0 px-8 lg:px-16 py-6 transition-all duration-500 bg-white/80 backdrop-blur-md border-b border-gray-200" id="navbar">
+        <div class="max-w-[1800px] mx-auto flex justify-between items-center">
+            <a href="index.html" class="font-display font-bold text-xl tracking-tighter flex items-center gap-2 interactive-element text-gray-900">
+                <span class="text-arch-accent">//</span>
+                <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+            </a>
+            
+            <div class="hidden lg:flex items-center gap-8 font-display text-xs tracking-[0.2em] uppercase text-gray-600">
+                <a href="index.html" class="nav-link interactive-element" data-i18n="nav-home">Accueil</a>
+                <a href="about.html" class="nav-link interactive-element" data-i18n="nav-about">L'Atelier</a>
+                <a href="services.html" class="nav-link interactive-element" data-i18n="nav-services">Services</a>
+                <a href="process.html" class="nav-link active interactive-element" data-i18n="nav-process">Process</a>
+                <a href="projects.html" class="nav-link interactive-element" data-i18n="nav-projects">Projets</a>
+                <a href="partners.html" class="nav-link interactive-element" data-i18n="nav-partners">Partenaires</a>
+                <a href="press.html" class="nav-link interactive-element" data-i18n="nav-press">Presse</a>
+                <a href="contact.html" class="nav-link interactive-element" data-i18n="nav-contact">Contact</a>
+                <div class="flex items-center gap-2 pl-6 border-l border-gray-300 ml-2">
+                    <button class="lang-btn text-gray-900 font-medium interactive-element" data-lang="fr">FR</button>
+                    <span class="text-gray-300 text-[10px]">/</span>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="en">EN</button>
+                </div>
+            </div>
+
+            <button id="mobile-menu-btn" class="lg:hidden text-gray-800 interactive-element">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden lg:hidden absolute top-full left-0 w-full bg-white border-t border-gray-200 p-8 shadow-lg">
+            <div class="flex flex-col gap-6 font-display text-lg uppercase tracking-widest text-gray-800">
+                <a href="index.html" class="hover:text-arch-accent transition-colors">Accueil</a>
+                <a href="about.html" class="hover:text-arch-accent transition-colors">L'Atelier</a>
+                <a href="services.html" class="hover:text-arch-accent transition-colors">Services</a>
+                <a href="process.html" class="text-arch-accent">Process</a>
+                <a href="projects.html" class="hover:text-arch-accent transition-colors">Projets</a>
+                <a href="partners.html" class="hover:text-arch-accent transition-colors">Partenaires</a>
+                <a href="press.html" class="hover:text-arch-accent transition-colors">Presse</a>
+                <a href="contact.html" class="hover:text-arch-accent transition-colors">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-32 pb-16 relative bg-gray-50">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="border-b border-gray-300 pb-8">
+                <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4">Méthode</span>
+                <h1 class="font-display text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-gray-900">
+                    NOTRE <span class="display-outline">PROCESSUS</span>
+                </h1>
+                <p class="text-gray-500 max-w-2xl mt-6 text-lg leading-relaxed">
+                    Une approche structurée et transparente pour garantir la réussite de votre projet architectural, de l'idée initiale à la livraison finale.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Process Steps -->
+    <section class="py-24 bg-white">
+        <div class="max-w-[1200px] mx-auto px-8 lg:px-16">
+            
+            <!-- Step 1 -->
+            <div class="process-step grid md:grid-cols-2 gap-12 items-center mb-24 reveal">
+                <div class="relative">
+                    <span class="process-number font-display block mb-4">01</span>
+                    <h2 class="font-display text-3xl font-bold mb-4 uppercase tracking-wider text-gray-900">Esquisse & Concept</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Première phase cruciale où nous définissons ensemble les grandes lignes de votre projet. Analyse du site, des contraintes urbanistiques, et premières propositions créatives. Nous établissons le programme fonctionnel et les esquisses architecturales.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-500">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Analyse du terrain et contraintes
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Esquisses préliminaires
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Définition du budget estimatif
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-gray-100 aspect-[4/3] overflow-hidden shadow-lg">
+                    <img src="http://static.photos/sketch/800x600/11" alt="Esquisse architecturale" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700">
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="process-step grid md:grid-cols-2 gap-12 items-center mb-24 reveal">
+                <div class="order-2 md:order-1 bg-gray-100 aspect-[4/3] overflow-hidden shadow-lg">
+                    <img src="http://static.photos/plan/800x600/22" alt="Plans d'architecte" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700">
+                </div>
+                <div class="order-1 md:order-2">
+                    <span class="process-number font-display block mb-4">02</span>
+                    <h2 class="font-display text-3xl font-bold mb-4 uppercase tracking-wider text-gray-900">Conception & Permis</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Élaboration des plans d'exécution détaillés et préparation du dossier de demande d'autorisation de construire. Nous coordonnons les spécialistes (ingénieurs, paysagistes) et optimisons la technique constructive pour garantir la faisabilité et la conformité réglementaire.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-500">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Plans d'exécution détaillés
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Dossier de demande de permis
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Coordination des spécialistes
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="process-step grid md:grid-cols-2 gap-12 items-center mb-24 reveal">
+                <div class="relative">
+                    <span class="process-number font-display block mb-4">03</span>
+                    <h2 class="font-display text-3xl font-bold mb-4 uppercase tracking-wider text-gray-900">Appel d'Offres & Marchés</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Sélection rigoureuse des entreprises et artisans pour la réalisation des travaux. Nous préparons les documents d'appel d'offres, analysons les soumissions et négocions les contrats pour obtenir les meilleures conditions techniques et financières.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-500">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Cahiers des charges détaillés
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Consultation des entreprises
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Analyse comparative des offres
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-gray-100 aspect-[4/3] overflow-hidden shadow-lg">
+                    <img src="http://static.photos/construction/800x600/33" alt="Appel d'offres construction" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700">
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="process-step grid md:grid-cols-2 gap-12 items-center mb-24 reveal">
+                <div class="order-2 md:order-1 bg-gray-100 aspect-[4/3] overflow-hidden shadow-lg">
+                    <img src="http://static.photos/construction-site/800x600/44" alt="Chantier construction" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700">
+                </div>
+                <div class="order-1 md:order-2">
+                    <span class="process-number font-display block mb-4">04</span>
+                    <h2 class="font-display text-3xl font-bold mb-4 uppercase tracking-wider text-gray-900">Réalisation & Direction</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Phase cruciale de la direction des travaux. Nous supervisons l'avancement du chantier, assurons le contrôle qualité, gérons les réunions de coordination et traitons les réserves et avenants pour garantir le respect du budget et des délais.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-500">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Direction des travaux et contrôle
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Réunions de chantier périodiques
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Gestion des avenants et réserves
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="process-step grid md:grid-cols-2 gap-12 items-center reveal">
+                <div class="relative">
+                    <span class="process-number font-display block mb-4">05</span>
+                    <h2 class="font-display text-3xl font-bold mb-4 uppercase tracking-wider text-gray-900">Livraison & Clé en Main</h2>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Réception finale des ouvrages, levée des réserves et remise des clés. Nous vous accompagnons dans la découverte de votre nouveau lieu de vie ou de travail, avec la remise complète de la documentation technique et des dossiers administratifs.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-500">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Procès-verbal de réception
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Levée des réserves
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-gray-900"></i>
+                            Dossier des ouvrages exécutés (DOE)
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-gray-100 aspect-[4/3] overflow-hidden shadow-lg">
+                    <img src="http://static.photos/modern/800x600/55" alt="Livraison projet" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700">
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Timeline Visual -->
+    <section class="py-20 bg-gray-50 border-t border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="text-center mb-16 reveal">
+                <h3 class="font-display text-2xl font-bold mb-4 text-gray-900">CHRONOLOGIE TYPE</h3>
+                <p class="text-gray-500 text-sm uppercase tracking-wider">Durée indicative selon la complexité du projet</p>
+            </div>
+            
+            <div class="grid md:grid-cols-5 gap-4 reveal">
+                <div class="bg-white p-6 border border-gray-200 text-center">
+                    <span class="font-display text-3xl font-bold text-gray-900 block mb-2">2-4</span>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">semaines</span>
+                    <p class="text-xs text-gray-400 mt-2 border-t border-gray-100 pt-2">Esquisse</p>
+                </div>
+                <div class="bg-white p-6 border border-gray-200 text-center">
+                    <span class="font-display text-3xl font-bold text-gray-900 block mb-2">2-3</span>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">mois</span>
+                    <p class="text-xs text-gray-400 mt-2 border-t border-gray-100 pt-2">Conception & Permis</p>
+                </div>
+                <div class="bg-white p-6 border border-gray-200 text-center">
+                    <span class="font-display text-3xl font-bold text-gray-900 block mb-2">4-6</span>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">semaines</span>
+                    <p class="text-xs text-gray-400 mt-2 border-t border-gray-100 pt-2">Appel d'offres</p>
+                </div>
+                <div class="bg-white p-6 border border-gray-200 text-center">
+                    <span class="font-display text-3xl font-bold text-gray-900 block mb-2">6-12</span>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">mois</span>
+                    <p class="text-xs text-gray-400 mt-2 border-t border-gray-100 pt-2">Construction</p>
+                </div>
+                <div class="bg-white p-6 border border-gray-200 text-center">
+                    <span class="font-display text-3xl font-bold text-gray-900 block mb-2">2-4</span>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500">semaines</span>
+                    <p class="text-xs text-gray-400 mt-2 border-t border-gray-100 pt-2">Livraison</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="py-24 bg-white border-t border-gray-200">
+        <div class="max-w-[1000px] mx-auto px-8 lg:px-16 text-center reveal">
+            <h2 class="font-display text-4xl md:text-5xl font-bold mb-6 text-gray-900">Prêt à démarrer ?</h2>
+            <p class="text-gray-600 text-lg mb-10 max-w-2xl mx-auto">
+                Chaque projet est unique. Contactez-nous pour étudier la faisabilité de votre construction et établir un planning personnalisé.
+            </p>
+            <a href="contact.html" class="btn-arch bg-gray-900 text-white px-12 py-5 font-display uppercase tracking-[0.15em] text-sm inline-flex items-center gap-3 interactive-element">
+                Démarrer mon projet
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 pt-24 pb-12 border-t border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="grid md:grid-cols-4 gap-12 mb-16">
+                <div class="md:col-span-2">
+                    <a href="index.html" class="font-display font-bold text-2xl tracking-tighter flex items-center gap-2 mb-6 interactive-element text-gray-900">
+                        <span class="text-arch-accent">//</span>
+                        <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+                    </a>
+                    <p class="text-gray-500 text-sm leading-relaxed max-w-sm mb-6">
+                        Atelier d'architecture Sàrl basé à Gland, Suisse. Réalisation de projets immobiliers sous mandat d'architecte ou en entreprise totale.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Navigation</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li><a href="index.html" class="hover:text-gray-900 transition-colors interactive-element">Accueil</a></li>
+                        <li><a href="about.html" class="hover:text-gray-900 transition-colors interactive-element">L'Atelier</a></li>
+                        <li><a href="services.html" class="hover:text-gray-900 transition-colors interactive-element">Services</a></li>
+                        <li><a href="process.html" class="hover:text-gray-900 transition-colors interactive-element">Process</a></li>
+                        <li><a href="projects.html" class="hover:text-gray-900 transition-colors interactive-element">Projets</a></li>
+                        <li><a href="contact.html" class="hover:text-gray-900 transition-colors interactive-element">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Contact</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 text-gray-900"></i>
+                            <span>Route de Suisse 42<br>1196 Gland, Suisse</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <i data-lucide="mail" class="w-4 h-4 text-gray-900"></i>
+                            <a href="mailto:contact@architechture.ch" class="hover:text-gray-900 transition-colors">contact@architechture.ch</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500 uppercase tracking-wider">
+                <p>&copy; 2024 Architechture Sàrl. Tous droits réservés.</p>
+                <div class="flex gap-8">
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Mentions légales</a>
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Confidentialité</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        
+        // init loader
+        const loader = document.getElementById('loader');
+        setTimeout(() => {
+            loader.classList.add('hidden');
+        }, 1000);
+
+        // Cursor
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const interactiveElements = document.querySelectorAll('.interactive-element, a, button');
+
+        let mouseX = 0, mouseY = 0;
+        let outlineX = 0, outlineY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cursorDot.style.left = mouseX + 'px';
+            cursorDot.style.top = mouseY + 'px';
+        });
+
+        function animateOutline() {
+            outlineX += (mouseX - outlineX) * 0.15;
+            outlineY += (mouseY - outlineY) * 0.15;
+            cursorOutline.style.left = outlineX + 'px';
+            cursorOutline.style.top = outlineY + 'px';
+            requestAnimationFrame(animateOutline);
+        }
+        animateOutline();
+
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hover'));
+        });
+
+        document.addEventListener('mousedown', () => cursorOutline.classList.add('click'));
+        document.addEventListener('mouseup', () => cursorOutline.classList.remove('click'));
+
+        // Mobile menu
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Scroll reveal
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

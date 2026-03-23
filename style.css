@@ -1,0 +1,33 @@
+/* main styles */
+body {
+	padding: 2rem;
+	font-family: -apple-system, BlinkMacSystemFont, "Arial", sans-serif;
+	background: #fefefe;
+}
+
+h1 {
+	font-size: 16px;
+	margin-top: 0;
+	font-weight: 600;
+}
+
+p {
+	color: rgb(107, 114, 128);
+	font-size: 15px;
+	margin-bottom: 10px;
+	margin-top: 5px;
+	line-height: 1.4;
+}
+
+.card {
+	max-width: 620px;
+	margin: 0 auto;
+	padding: 16px;
+	border: 1px solid lightgray;
+	border-radius: 16px;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+
+.card p:last-child {
+	margin-bottom: 0;
+}

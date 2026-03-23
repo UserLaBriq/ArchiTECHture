@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L'Atelier — Architechture | Gland, Suisse</title>
+    <meta name="description" content="Paulo Almeida, architecte fondateur d'Architechture. Découvrez notre expertise et nos services architecturaux en Suisse.">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        'arch-dark': '#fafafa',
+                        'arch-gray': '#f5f5f5',
+                        'arch-light': '#1a1a1a',
+                        'arch-accent': '#2d2d2d',
+                        'arch-muted': '#666666'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { cursor: none; }
+        
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.6s cubic-bezier(0.65, 0, 0.35, 1), visibility 0.6s;
+        }
+        #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        .loader-line {
+            width: 1px;
+            height: 0;
+            background: #2d2d2d;
+            animation: loadLine 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+        @keyframes loadLine { to { height: 80px; } }
+        
+        .loader-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            color: #2d2d2d;
+            margin-top: 1.5rem;
+            opacity: 0;
+            animation: fadeIn 0.4s ease 0.6s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9998;
+            pointer-events: none;
+        }
+        .cursor-dot { width: 5px; height: 5px; background: #2d2d2d; }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(45, 45, 45, 0.4);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+        }
+        .cursor-outline.hover {
+            width: 60px;
+            height: 60px;
+            background: rgba(45, 45, 45, 0.08);
+            border-color: #2d2d2d;
+        }
+        .cursor-outline.click {
+            width: 30px;
+            height: 30px;
+            background: rgba(45, 45, 45, 0.2);
+        }
+
+        .blueprint-grid {
+            background-image: 
+                linear-gradient(rgba(45, 45, 45, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 45, 45, 0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+        }
+
+        .display-outline {
+            -webkit-text-stroke: 1px #2d2d2d;
+            color: transparent;
+        }
+
+        .arch-mask { clip-path: polygon(0 0, 100% 0, 100% 90%, 90% 100%, 0 100%); }
+        .arch-mask-reverse { clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 0 10%); }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        .nav-link { position: relative; overflow: hidden; }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: #2d2d2d;
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+        .nav-link.active { color: #2d2d2d; }
+
+        .btn-arch {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-arch::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: #2d2d2d;
+            transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: -1;
+        }
+        .btn-arch:hover::before { left: 0; }
+        .btn-arch:hover { color: #ffffff; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f5f5f5; }
+        ::-webkit-scrollbar-thumb { background: #2d2d2d; }
+
+        ::selection { background: #2d2d2d; color: #ffffff; }
+
+        @media (pointer: coarse) {
+            .cursor-dot, .cursor-outline { display: none; }
+            * { cursor: auto; }
+        }
+    </style>
+</head>
+<body class="bg-white text-arch-light font-sans antialiased blueprint-grid">
+
+    <div id="loader">
+        <div class="loader-line"></div>
+        <div class="loader-text">L'ATELIER</div>
+    </div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 top-0 left-0 px-8 lg:px-16 py-6 transition-all duration-500 bg-white/80 backdrop-blur-md border-b border-gray-200" id="navbar">
+        <div class="max-w-[1800px] mx-auto flex justify-between items-center">
+            <a href="index.html" class="font-display font-bold text-xl tracking-tighter flex items-center gap-2 interactive-element text-gray-900">
+                <span class="text-arch-accent">//</span>
+                <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+            </a>
+            
+            <div class="hidden lg:flex items-center gap-8 font-display text-xs tracking-[0.2em] uppercase text-gray-600">
+                <a href="index.html" class="nav-link interactive-element" data-i18n="nav-home">Accueil</a>
+                <a href="about.html" class="nav-link active interactive-element" data-i18n="nav-about">L'Atelier</a>
+                <a href="services.html" class="nav-link interactive-element" data-i18n="nav-services">Services</a>
+                <a href="process.html" class="nav-link interactive-element" data-i18n="nav-process">Process</a>
+                <a href="projects.html" class="nav-link interactive-element" data-i18n="nav-projects">Projets</a>
+                <a href="partners.html" class="nav-link interactive-element" data-i18n="nav-partners">Partenaires</a>
+                <a href="press.html" class="nav-link interactive-element" data-i18n="nav-press">Presse</a>
+                <a href="contact.html" class="nav-link interactive-element" data-i18n="nav-contact">Contact</a>
+                <div class="flex items-center gap-2 pl-6 border-l border-gray-300 ml-2">
+                    <button class="lang-btn text-gray-900 font-medium interactive-element" data-lang="fr">FR</button>
+                    <span class="text-gray-300 text-[10px]">/</span>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="en">EN</button>
+                    <span class="text-gray-300 text-[10px]">/</span>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="de">DE</button>
+                </div>
+            </div>
+
+            <button id="mobile-menu-btn" class="lg:hidden text-gray-800 interactive-element">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden lg:hidden absolute top-full left-0 w-full bg-white border-t border-gray-200 p-8 shadow-lg">
+            <div class="flex flex-col gap-6 font-display text-lg uppercase tracking-widest text-gray-800">
+                <a href="index.html" class="hover:text-arch-accent transition-colors">Accueil</a>
+                <a href="about.html" class="text-arch-accent">L'Atelier</a>
+                <a href="services.html" class="hover:text-arch-accent transition-colors">Services</a>
+                <a href="process.html" class="hover:text-arch-accent transition-colors">Process</a>
+                <a href="projects.html" class="hover:text-arch-accent transition-colors">Projets</a>
+                <a href="partners.html" class="hover:text-arch-accent transition-colors">Partenaires</a>
+                <a href="press.html" class="hover:text-arch-accent transition-colors">Presse</a>
+                <a href="contact.html" class="hover:text-arch-accent transition-colors">Contact</a>
+            </div>
+            <div class="mt-8 pt-6 border-t border-gray-200">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-3">Langue / Language / Sprache</p>
+                <div class="flex gap-4 font-display text-sm uppercase tracking-widest">
+                    <button class="lang-btn text-gray-900 font-bold interactive-element" data-lang="fr">FR</button>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="en">EN</button>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="de">DE</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-32 pb-16 relative bg-gray-50">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="flex items-end justify-between border-b border-gray-300 pb-8">
+                <div>
+                    <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4">L'Atelier</span>
+                    <h1 class="font-display text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-gray-900">
+                        PAULO <span class="display-outline">ALMEIDA</span>
+                    </h1>
+                </div>
+                <div class="hidden md:block text-right">
+                    <p class="text-gray-500 text-xs uppercase tracking-[0.2em] mb-1">Fondateur & Architecte</p>
+                    <p class="text-gray-900 font-display text-sm uppercase tracking-wider">Depuis 2017</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Content -->
+    <section class="py-16 relative bg-white">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="grid lg:grid-cols-12 gap-16">
+                
+                <!-- Left Column - Image & Stats -->
+                <div class="lg:col-span-5 space-y-8">
+                    <div class="relative reveal">
+                        <div class="absolute -top-4 -left-4 w-full h-full border border-gray-300"></div>
+                        <div class="arch-mask bg-gray-100 aspect-square max-h-[50vh] relative overflow-hidden group shadow-lg">
+                            <img src="http://static.photos/office/600x600/15" alt="Paulo Almeida" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4 reveal">
+                        <div class="border-t-2 border-gray-900 pt-4">
+                            <span class="font-display text-3xl font-bold text-gray-900 block">14+</span>
+                            <span class="text-[10px] uppercase tracking-[0.15em] text-gray-500">Années exp.</span>
+                        </div>
+                        <div class="border-t-2 border-gray-300 pt-4">
+                            <span class="font-display text-3xl font-bold text-gray-900 block">2017</span>
+                            <span class="text-[10px] uppercase tracking-[0.15em] text-gray-500">Création</span>
+                        </div>
+                        <div class="border-t-2 border-gray-300 pt-4">
+                            <span class="font-display text-3xl font-bold text-gray-900 block">150+</span>
+                            <span class="text-[10px] uppercase tracking-[0.15em] text-gray-500">Projets</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Bio -->
+                <div class="lg:col-span-7 space-y-8 reveal">
+                    <div class="prose prose-lg max-w-none">
+                        <p class="text-xl md:text-2xl font-light leading-relaxed text-gray-700 first-letter:text-6xl first-letter:font-display first-letter:text-gray-900 first-letter:float-left first-letter:mr-4 first-letter:mt-[-8px]">
+                            Architecte et Créateur, Paulo Almeida a été formé à Lisbonne qui, après avoir développé son activité à Cascais pendant plus de 14 ans, s'est installé à Nyon.
+                        </p>
+                        
+                        <div class="h-px w-24 bg-gray-300 my-8"></div>
+                        
+                        <p class="text-gray-600 leading-relaxed">
+                            Il a collaboré avec plusieurs sociétés Suisses et étrangères, dans le domaine architectural. Puis a travaillé 4 ans dans un des plus importants fonds de placements immobiliers Lausannois, ce qui lui a donné une expérience accrue en termes de coût et la réalisation.
+                        </p>
+
+                        <p class="text-gray-600 leading-relaxed">
+                            Cumulant l'activité comme architecte indépendant depuis 2013, établi des partenariats avec des acteurs de la région dans l'élaboration de plusieurs projets. L'expérience pluridisciplinaire acquise lui permit de créer sa propre société en 2017.
+                        </p>
+                    </div>
+
+                    <div class="border-l-2 border-gray-900 pl-8 py-4 my-12 reveal bg-gray-50">
+                        <p class="font-display text-xl md:text-2xl italic text-gray-800 leading-relaxed">
+                            "Archi <span class="text-gray-900 font-bold">tech</span> ture – atelier d'architecture Sàrl développe de manière indépendante ou en consortium, multiples projets pour des clients diversifiés."
+                        </p>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="space-y-8 pt-8 border-t border-gray-200 reveal">
+                        <h3 class="font-display text-sm uppercase tracking-[0.2em] text-gray-900 mb-6">Parcours</h3>
+                        
+                        <div class="flex gap-6">
+                            <div class="w-24 text-right shrink-0">
+                                <span class="font-display text-gray-900 font-bold">2023</span>
+                            </div>
+                            <div class="pb-8 border-l border-gray-300 pl-6 relative">
+                                <div class="absolute -left-[3px] top-0 w-[5px] h-[5px] rounded-full bg-gray-900"></div>
+                                <p class="text-gray-900 font-medium">Développement continu à Gland</p>
+                                <p class="text-gray-500 text-sm mt-1">Expansion du portefeuille projets</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-6">
+                            <div class="w-24 text-right shrink-0">
+                                <span class="font-display text-gray-900 font-bold">2017</span>
+                            </div>
+                            <div class="pb-8 border-l border-gray-300 pl-6 relative">
+                                <div class="absolute -left-[3px] top-0 w-[5px] h-[5px] rounded-full bg-gray-900"></div>
+                                <p class="text-gray-900 font-medium">Création Architechture Sàrl</p>
+                                <p class="text-gray-500 text-sm mt-1">Installation à Gland, Suisse</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-6">
+                            <div class="w-24 text-right shrink-0">
+                                <span class="font-display text-gray-500 font-bold">2013</span>
+                            </div>
+                            <div class="pb-8 border-l border-gray-300 pl-6 relative">
+                                <div class="absolute -left-[3px] top-0 w-[5px] h-[5px] rounded-full bg-gray-400"></div>
+                                <p class="text-gray-900 font-medium">Architecte indépendant</p>
+                                <p class="text-gray-500 text-sm mt-1">Collaborations régionales</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-6">
+                            <div class="w-24 text-right shrink-0">
+                                <span class="font-display text-gray-500 font-bold">2009</span>
+                            </div>
+                            <div class="pl-6 relative">
+                                <div class="absolute -left-[3px] top-0 w-[5px] h-[5px] rounded-full bg-gray-400"></div>
+                                <p class="text-gray-900 font-medium">Fonds immobilier Lausannois</p>
+                                <p class="text-gray-500 text-sm mt-1">4 ans d'expérience corporate</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Detail -->
+    <section id="services" class="py-32 bg-gray-50 border-t border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="text-center mb-20 reveal">
+                <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4">Expertise</span>
+                <h2 class="font-display text-5xl md:text-6xl font-bold text-gray-900">NOS <span class="display-outline">SERVICES</span></h2>
+                <div class="w-16 h-[1px] bg-gray-900 mx-auto mt-8"></div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-[1px] bg-gray-200 border border-gray-200">
+                
+                <!-- Service 1 -->
+                <div class="group bg-white p-12 hover:bg-gray-50 transition-all duration-500 reveal shadow-sm">
+                    <div class="flex items-start justify-between mb-8">
+                        <span class="font-display text-6xl font-bold text-gray-200 group-hover:text-gray-300 transition-colors">01</span>
+                        <i data-lucide="compass" class="w-8 h-8 text-gray-400 group-hover:text-gray-900 transition-colors"></i>
+                    </div>
+                    <h3 class="font-display text-2xl font-bold mb-4 uppercase tracking-wider text-gray-900">Conseil & Pilotage</h3>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Vous conseiller pour le pilotage de votre projet dès les premières esquisses jusqu'à la livraison finale. Accompagnement complet à chaque étape critique.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Étude de faisabilité</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Esquisses préliminaires</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Suivi de chantier</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Service 2 -->
+                <div class="group bg-white p-12 hover:bg-gray-50 transition-all duration-500 reveal shadow-sm" style="transition-delay: 0.1s;">
+                    <div class="flex items-start justify-between mb-8">
+                        <span class="font-display text-6xl font-bold text-gray-200 group-hover:text-gray-300 transition-colors">02</span>
+                        <i data-lucide="building-2" class="w-8 h-8 text-gray-400 group-hover:text-gray-900 transition-colors"></i>
+                    </div>
+                    <h3 class="font-display text-2xl font-bold mb-4 uppercase tracking-wider text-gray-900">Mandat d'Architecte</h3>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Réaliser votre projet immobilier sous mandat d'architecte ou en entreprise totale, clé en main. De la conception à la remise des clés.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Plans d'exécution</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Soumission entreprises</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Direction des travaux</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Service 3 -->
+                <div class="group bg-white p-12 hover:bg-gray-50 transition-all duration-500 reveal shadow-sm" style="transition-delay: 0.2s;">
+                    <div class="flex items-start justify-between mb-8">
+                        <span class="font-display text-6xl font-bold text-gray-200 group-hover:text-gray-300 transition-colors">03</span>
+                        <i data-lucide="trending-up" class="w-8 h-8 text-gray-400 group-hover:text-gray-900 transition-colors"></i>
+                    </div>
+                    <h3 class="font-display text-2xl font-bold mb-4 uppercase tracking-wider text-gray-900">Optimisation Patrimoniale</h3>
+                    <p class="text-gray-600 leading-relaxed mb-6">
+                        Vous conseiller pour l'achat d'un bien où la rénovation et l'optimisation de votre patrimoine immobilier. Maximisation de la valeur.
+                    </p>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Analyse d'opportunités</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Rénovation énergétique</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="check" class="w-3 h-3 text-gray-900"></i>
+                            <span>Plus-value immobilière</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-16 p-8 border border-gray-200 bg-white reveal shadow-sm">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div>
+                        <h4 class="font-display text-lg font-bold uppercase tracking-wider mb-2 text-gray-900">Approche collaborative</h4>
+                        <p class="text-gray-600 text-sm max-w-2xl">
+                            Ayant plusieurs partenaires fidélisés, le travail en équipes interdisciplinaires constituent un pôle de compétences transversale et spécialiste autant réactif qu'ayant les capacités d'une structure élargie.
+                        </p>
+                    </div>
+                    <a href="contact.html" class="btn-arch border border-gray-900 px-8 py-4 font-display uppercase tracking-[0.15em] text-xs interactive-element whitespace-nowrap text-gray-900">
+                        Discuter d'un projet
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Partners -->
+    <section class="py-24 border-t border-gray-200 bg-white">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <p class="text-center text-[10px] uppercase tracking-[0.3em] text-gray-500 mb-12">Partenaires & Collaborations</p>
+            <div class="flex flex-wrap justify-center items-center gap-16 md:gap-24 opacity-40">
+                <span class="font-display text-lg tracking-wider text-gray-900">Everest Estates</span>
+                <span class="font-display text-lg tracking-wider text-gray-900">AGS</span>
+                <span class="font-display text-lg tracking-wider text-gray-900">INPTO</span>
+                <span class="font-display text-lg tracking-wider text-gray-900">Visite Privée</span>
+                <span class="font-display text-lg tracking-wider text-gray-900">BSM Casaling</span>
+                <span class="font-display text-lg tracking-wider text-gray-900">Martinez</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 pt-24 pb-12 border-t border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="grid md:grid-cols-4 gap-12 mb-16">
+                <div class="md:col-span-2">
+                    <a href="index.html" class="font-display font-bold text-2xl tracking-tighter flex items-center gap-2 mb-6 interactive-element text-gray-900">
+                        <span class="text-arch-accent">//</span>
+                        <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+                    </a>
+                    <p class="text-gray-500 text-sm leading-relaxed max-w-sm mb-6">
+                        Atelier d'architecture Sàrl basé à Gland, Suisse. Réalisation de projets immobiliers sous mandat d'architecte ou en entreprise totale.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Navigation</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li><a href="index.html" class="hover:text-gray-900 transition-colors interactive-element">Accueil</a></li>
+                        <li><a href="about.html" class="hover:text-gray-900 transition-colors interactive-element">L'Atelier</a></li>
+                        <li><a href="projects.html" class="hover:text-gray-900 transition-colors interactive-element">Projets</a></li>
+                        <li><a href="contact.html" class="hover:text-gray-900 transition-colors interactive-element">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-gray-900">Contact</h4>
+                    <ul class="space-y-3 text-sm text-gray-600">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 text-gray-900"></i>
+                            <span>Route de Suisse 42<br>1196 Gland, Suisse</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <i data-lucide="mail" class="w-4 h-4 text-gray-900"></i>
+                            <a href="mailto:contact@architechture.ch" class="hover:text-gray-900 transition-colors">contact@architechture.ch</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500 uppercase tracking-wider">
+                <p>&copy; 2024 Architechture Sàrl. Tous droits réservés.</p>
+                <div class="flex gap-8">
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Mentions légales</a>
+                    <a href="#" class="hover:text-gray-900 transition-colors interactive-element">Confidentialité</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        
+        // page load anim
+        const loader = document.getElementById('loader');
+        setTimeout(() => {
+            loader.classList.add('hidden');
+        }, 1000);
+
+        // mouse cursor
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const interactiveElements = document.querySelectorAll('.interactive-element, a, button');
+
+        let mouseX = 0, mouseY = 0;
+        let outlineX = 0, outlineY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cursorDot.style.left = mouseX + 'px';
+            cursorDot.style.top = mouseY + 'px';
+        });
+
+        function animateOutline() {
+            outlineX += (mouseX - outlineX) * 0.15;
+            outlineY += (mouseY - outlineY) * 0.15;
+            cursorOutline.style.left = outlineX + 'px';
+            cursorOutline.style.top = outlineY + 'px';
+            requestAnimationFrame(animateOutline);
+        }
+        animateOutline();
+
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hover'));
+        });
+
+        document.addEventListener('mousedown', () => cursorOutline.classList.add('click'));
+        document.addEventListener('mouseup', () => cursorOutline.classList.remove('click'));
+
+        // burger menu
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // scroll fx
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // i18n
+        const translations = {
+            fr: {
+                'nav-home': 'Accueil',
+                'nav-about': 'L\'Atelier',
+                'nav-projects': 'Projets',
+                'nav-contact': 'Contact'
+            },
+            en: {
+                'nav-home': 'Home',
+                'nav-about': 'The Studio',
+                'nav-projects': 'Projects',
+                'nav-contact': 'Contact'
+            }
+        };
+
+        function switchLanguage(lang) {
+            if (!translations[lang]) return;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[lang][key]) el.textContent = translations[lang][key];
+            });
+            document.documentElement.lang = lang;
+            localStorage.setItem('archLang', lang);
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('text-gray-900', 'font-medium', 'font-bold');
+                btn.classList.add('text-gray-400');
+                if (btn.getAttribute('data-lang') === lang) {
+                    btn.classList.remove('text-gray-400');
+                    btn.classList.add('text-gray-900', 'font-medium');
+                }
+            });
+        }
+
+        const langBtns = document.querySelectorAll('.lang-btn');
+        langBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const lang = btn.getAttribute('data-lang');
+                if (lang === 'de') {
+                    alert('La version allemande arrive bientôt / German version coming soon');
+                    return;
+                }
+                switchLanguage(lang);
+            });
+        });
+
+        const savedLang = localStorage.getItem('archLang') || 'fr';
+        if (savedLang !== 'fr') switchLanguage(savedLang);
+    </script>
+</body>
+</html>
