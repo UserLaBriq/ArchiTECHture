@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architechture - Atelier d'Architecture | Gland, Suisse</title>
+    <meta name="description" content="Atelier d'architecture Sàrl à Gland. Réalisez votre projet immobilier sous mandat d'architecte ou en entreprise totale.">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        'arch-dark': '#fafafa',
+                        'arch-gray': '#f5f5f5',
+                        'arch-light': '#1a1a1a',
+                        'arch-accent': '#2d2d2d',
+                        'arch-muted': '#666666'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            cursor: none;
+        }
+
+        /* Page Loader */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.8s cubic-bezier(0.65, 0, 0.35, 1), visibility 0.8s;
+        }
+
+        #loader.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-line {
+            width: 1px;
+            height: 0;
+            background: #2d2d2d;
+            animation: loadLine 1.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+
+        @keyframes loadLine {
+            to { height: 120px; }
+        }
+
+        .loader-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            color: #2d2d2d;
+            margin-top: 2rem;
+            opacity: 0;
+            animation: fadeIn 0.6s ease 0.8s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .loader-counter {
+            position: absolute;
+            bottom: 4rem;
+            right: 4rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.875rem;
+            color: #888;
+        }
+
+        .loader-counter span {
+            color: #2d2d2d;
+        }
+
+        /* Custom Cursor */
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9998;
+            pointer-events: none;
+        }
+
+        .cursor-dot {
+            width: 5px;
+            height: 5px;
+            background: #2d2d2d;
+        }
+
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(45, 45, 45, 0.4);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+        }
+
+        .cursor-outline.hover {
+            width: 60px;
+            height: 60px;
+            background: rgba(45, 45, 45, 0.08);
+            border-color: #2d2d2d;
+        }
+
+        .cursor-outline.click {
+            width: 30px;
+            height: 30px;
+            background: rgba(45, 45, 45, 0.2);
+        }
+
+        /* Blueprint Grid */
+        .blueprint-grid {
+            background-image: 
+                linear-gradient(rgba(45, 45, 45, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 45, 45, 0.06) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        /* Typography */
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+        }
+
+        .display-outline {
+            -webkit-text-stroke: 1px #2d2d2d;
+            color: transparent;
+        }
+
+        /* Image masks */
+        .arch-mask {
+            clip-path: polygon(0 0, 100% 0, 100% 90%, 90% 100%, 0 100%);
+        }
+
+        /* Reveal animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Navigation */
+        .nav-link {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: #2d2d2d;
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        .nav-link.active {
+            color: #2d2d2d;
+        }
+
+        /* Geometric elements */
+        .geo-line {
+            position: absolute;
+            background: linear-gradient(to bottom, transparent, rgba(45, 45, 45, 0.15), transparent);
+        }
+
+        /* Button styles */
+        .btn-arch {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-arch::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: #2d2d2d;
+            transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: -1;
+        }
+
+        .btn-arch:hover::before {
+            left: 0;
+        }
+
+        .btn-arch:hover {
+            color: #ffffff;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f5;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d2d2d;
+        }
+
+        /* Selection */
+        ::selection {
+            background: #2d2d2d;
+            color: #ffffff;
+        }
+
+        @media (pointer: coarse) {
+            .cursor-dot, .cursor-outline {
+                display: none;
+            }
+            * {
+                cursor: auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-white text-arch-light font-sans antialiased blueprint-grid">
+
+    <!-- Page Loader -->
+    <div id="loader">
+        <div class="loader-line"></div>
+        <div class="loader-text">ARCHITECHTURE</div>
+        <div class="loader-counter"><span id="counter">0</span>%</div>
+    </div>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 top-0 left-0 px-8 lg:px-16 py-6 transition-all duration-500 bg-white/80 backdrop-blur-md border-b border-gray-200" id="navbar">
+        <div class="max-w-[1800px] mx-auto flex justify-between items-center">
+            <a href="index.html" class="font-display font-bold text-xl tracking-tighter flex items-center gap-2 interactive-element text-gray-900">
+                <span class="text-arch-accent">//</span>
+                <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+            </a>
+            
+            <div class="hidden lg:flex items-center gap-8 font-display text-xs tracking-[0.2em] uppercase text-gray-600">
+                <a href="index.html" class="nav-link active interactive-element" data-i18n="nav-home">Accueil</a>
+                <a href="about.html" class="nav-link interactive-element" data-i18n="nav-about">L'Atelier</a>
+                <a href="services.html" class="nav-link interactive-element" data-i18n="nav-services">Services</a>
+                <a href="process.html" class="nav-link interactive-element" data-i18n="nav-process">Process</a>
+                <a href="projects.html" class="nav-link interactive-element" data-i18n="nav-projects">Projets</a>
+                <a href="partners.html" class="nav-link interactive-element" data-i18n="nav-partners">Partenaires</a>
+                <a href="press.html" class="nav-link interactive-element" data-i18n="nav-press">Presse</a>
+                <a href="contact.html" class="nav-link interactive-element" data-i18n="nav-contact">Contact</a>
+                <div class="flex items-center gap-2 pl-6 border-l border-gray-300 ml-2">
+                    <button class="lang-btn text-gray-900 font-medium interactive-element" data-lang="fr">FR</button>
+                    <span class="text-gray-300 text-[10px]">/</span>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="en">EN</button>
+                    <span class="text-gray-300 text-[10px]">/</span>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="de">DE</button>
+                </div>
+            </div>
+
+            <button id="mobile-menu-btn" class="lg:hidden text-gray-800 interactive-element">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden lg:hidden absolute top-full left-0 w-full bg-white border-t border-gray-200 p-8 shadow-lg">
+            <div class="flex flex-col gap-6 font-display text-lg uppercase tracking-widest text-gray-800">
+                <a href="index.html" class="text-arch-accent">Accueil</a>
+                <a href="about.html" class="hover:text-arch-accent transition-colors">L'Atelier</a>
+                <a href="services.html" class="hover:text-arch-accent transition-colors">Services</a>
+                <a href="process.html" class="hover:text-arch-accent transition-colors">Process</a>
+                <a href="projects.html" class="hover:text-arch-accent transition-colors">Projets</a>
+                <a href="partners.html" class="hover:text-arch-accent transition-colors">Partenaires</a>
+                <a href="press.html" class="hover:text-arch-accent transition-colors">Presse</a>
+                <a href="contact.html" class="hover:text-arch-accent transition-colors">Contact</a>
+            </div>
+            <div class="mt-8 pt-6 border-t border-gray-200">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-3">Langue / Language / Sprache</p>
+                <div class="flex gap-4 font-display text-sm uppercase tracking-widest">
+                    <button class="lang-btn text-gray-900 font-bold interactive-element" data-lang="fr">FR</button>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="en">EN</button>
+                    <button class="lang-btn text-gray-400 hover:text-gray-900 transition-colors interactive-element" data-lang="de">DE</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-screen flex items-center pt-20 overflow-hidden">
+        <!-- Geometric Background Elements -->
+        <div class="absolute inset-0 z-0 pointer-events-none">
+            <div class="absolute top-1/4 right-[10%] w-[500px] h-[500px] border border-arch-accent/5 rotate-45"></div>
+            <div class="absolute bottom-[10%] left-[5%] w-[300px] h-[300px] border border-arch-accent/5 -rotate-12"></div>
+            <div class="geo-line top-0 left-[30%] w-[1px] h-[40vh]"></div>
+            <div class="geo-line top-[20%] right-[20%] w-[1px] h-[30vh]"></div>
+        </div>
+
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16 w-full relative z-10">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Left Content -->
+                <div class="lg:col-span-7 space-y-8">
+                    <div class="flex items-start gap-6 reveal">
+                        <span class="vertical-text text-arch-muted text-[10px] tracking-[0.4em] uppercase font-display pt-4">Est. 2017 — Gland, CH</span>
+                        
+                        <div class="space-y-2">
+                            <h1 class="font-display font-bold text-6xl md:text-7xl lg:text-8xl leading-[0.9] tracking-tighter">
+                                <span data-i18n="hero-title-1">DESIGN</span><br>
+                                <span class="text-arch-accent" data-i18n="hero-title-2">INNOVANT</span><br>
+                                <span class="text-3xl md:text-4xl lg:text-5xl font-light tracking-wide text-arch-muted" data-i18n="hero-subtitle">& ARCHITECTURE</span>
+                            </h1>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:pl-20 max-w-2xl space-y-8 reveal" style="transition-delay: 0.2s;">
+                        <div class="w-16 h-[1px] bg-arch-accent"></div>
+                        
+                        <p class="text-lg md:text-xl font-light leading-relaxed text-arch-muted max-w-lg">
+                            <span data-i18n="hero-desc">Réalisez votre projet immobilier sous mandat d'architecte ou en entreprise totale à </span><span class="text-arch-light border-b border-arch-accent/50 pb-1" data-i18n="hero-location">Gland, Suisse</span>.
+                        </p>
+                        
+                        <div class="flex gap-6 flex-wrap">
+                            <a href="contact.html" class="btn-arch border border-arch-accent px-8 py-4 font-display uppercase tracking-[0.15em] text-xs interactive-element inline-flex items-center gap-3">
+                                <span data-i18n="hero-cta-1">Démarrer un projet</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </a>
+                            <a href="projects.html" class="px-8 py-4 font-display uppercase tracking-[0.15em] text-xs text-arch-accent hover:text-arch-light transition-colors flex items-center gap-3 interactive-element">
+                                <span data-i18n="hero-cta-2">Voir les réalisations</span>
+                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Image -->
+                <div class="lg:col-span-5 relative reveal" style="transition-delay: 0.4s;">
+                    <div class="relative">
+                        <!-- Corner accents -->
+                        <div class="absolute -top-4 -left-4 w-8 h-8 border-t border-l border-arch-accent/30"></div>
+                        <div class="absolute -bottom-4 -right-4 w-8 h-8 border-b border-r border-arch-accent/30"></div>
+                        
+                        <div class="arch-mask bg-arch-gray aspect-[3/4] max-h-[60vh] relative overflow-hidden group">
+                            <img src="/images/boul.jpg" alt="Architecture moderne" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-gradient-to-t from-arch-dark via-transparent to-transparent opacity-80"></div>
+                            
+                            <div class="absolute bottom-8 left-8 right-8">
+                                <p class="font-display text-3xl font-bold text-white/10 uppercase tracking-widest">Gland</p>
+                                <p class="text-arch-accent text-xs tracking-[0.2em] uppercase mt-2">Suisse — 1196</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats -->
+                    <div class="absolute -left-8 bottom-24 bg-arch-gray border border-arch-accent/20 p-6 hidden lg:block interactive-element">
+                        <p class="font-display text-3xl font-bold text-arch-accent">150+</p>
+                        <p class="text-[10px] uppercase tracking-[0.2em] text-arch-muted mt-1" data-i18n="hero-stats">Projets réalisés</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 opacity-40">
+            <span class="text-[10px] uppercase tracking-[0.3em] font-display">Scroll</span>
+            <div class="w-[1px] h-16 bg-arch-accent/50 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-4 bg-arch-accent animate-[slideDown_2s_infinite]"></div>
+            </div>
+        </div>
+
+        <style>
+            @keyframes slideDown {
+                0% { transform: translateY(-100%); }
+                100% { transform: translateY(400%); }
+            }
+        </style>
+    </section>
+
+    <!-- Innovation Section -->
+    <section class="py-32 relative overflow-hidden bg-white">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                
+                <div class="relative reveal">
+                    <div class="aspect-[16/10] arch-mask bg-gray-100 relative overflow-hidden group shadow-xl max-h-[50vh]">
+                        <img src="/images/mais.jpg" alt="Innovation architecturale" class="w-full h-full object-cover transition-all duration-700 group-hover:scale-105">
+                    </div>
+                    <div class="absolute -bottom-6 -right-6 w-32 h-32 border border-gray-300 hidden lg:block"></div>
+                    <div class="absolute -top-6 -left-6 w-24 h-24 border-t border-l border-gray-200 hidden lg:block"></div>
+                </div>
+                
+                <div class="lg:pl-12 reveal">
+                    <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-6" data-i18n="innovation-label">01 // Concept</span>
+                    
+                    <h2 class="font-display text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] mb-8 text-gray-900">
+                        <span data-i18n="innovation-title-1">Ici l'innovation</span><br>
+                        <span class="display-outline" data-i18n="innovation-title-2">rencontre</span><br>
+                        <span data-i18n="innovation-title-3">l'architecture</span>
+                    </h2>
+                    
+                    <p class="text-gray-600 text-base leading-relaxed mb-8 max-w-lg" data-i18n="innovation-desc">
+                        Architechture – atelier d'architecture Sàrl développe de manière indépendante ou en consortium, multiples projets pour des clients diversifiés. Notre approche combine technique rigoureuse et vision créative.
+                    </p>
+                    
+                    <div class="flex gap-8 text-xs font-display uppercase tracking-[0.15em] text-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-[1px] bg-gray-800"></div>
+                            <span data-i18n="innovation-tag-1">Design sur mesure</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-[1px] bg-gray-800"></div>
+                            <span data-i18n="innovation-tag-2">Expertise Suisse</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-12 pt-8 border-t border-gray-200">
+                        <a href="about.html" class="inline-flex items-center gap-3 text-gray-900 hover:text-gray-600 transition-colors font-display uppercase text-xs tracking-[0.15em] interactive-element">
+                            <span data-i18n="innovation-link">Découvrir l'atelier</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Teaser -->
+    <section class="py-32 bg-gray-50 relative border-y border-gray-200">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 reveal">
+                <div>
+                    <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4" data-i18n="services-label">02 // Expertise</span>
+                    <h2 class="font-display text-5xl md:text-6xl font-bold text-gray-900"><span data-i18n="services-title">NOS </span><span class="display-outline" data-i18n="services-title-outline">SERVICES</span></h2>
+                </div>
+                <a href="about.html#services" class="mt-6 md:mt-0 text-gray-600 hover:text-gray-900 transition-colors font-display uppercase text-xs tracking-[0.15em] flex items-center gap-2 interactive-element">
+                    <span data-i18n="services-link">Tous les services</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-[1px] bg-gray-200 border border-gray-200">
+                <div class="group bg-white p-10 hover:bg-gray-50 transition-all duration-500 interactive-element reveal shadow-sm">
+                    <span class="font-display text-5xl font-bold text-gray-300 group-hover:text-gray-400 transition-colors block mb-6">01</span>
+                    <h3 class="font-display text-lg font-bold mb-3 uppercase tracking-wider text-gray-900" data-i18n="service-1-title">Conseil & Pilotage</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed" data-i18n="service-1-desc">
+                        Pilotage de votre projet dès les premières esquisses jusqu'à la livraison finale.
+                    </p>
+                </div>
+
+                <div class="group bg-white p-10 hover:bg-gray-50 transition-all duration-500 interactive-element reveal shadow-sm" style="transition-delay: 0.1s;">
+                    <span class="font-display text-5xl font-bold text-gray-300 group-hover:text-gray-400 transition-colors block mb-6">02</span>
+                    <h3 class="font-display text-lg font-bold mb-3 uppercase tracking-wider text-gray-900" data-i18n="service-2-title">Mandat d'Architecte</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed" data-i18n="service-2-desc">
+                        Réalisation clé en main sous mandat d'architecte ou en entreprise totale.
+                    </p>
+                </div>
+
+                <div class="group bg-white p-10 hover:bg-gray-50 transition-all duration-500 interactive-element reveal shadow-sm" style="transition-delay: 0.2s;">
+                    <span class="font-display text-5xl font-bold text-gray-300 group-hover:text-gray-400 transition-colors block mb-6">03</span>
+                    <h3 class="font-display text-lg font-bold mb-3 uppercase tracking-wider text-gray-900" data-i18n="service-3-title">Optimisation</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed" data-i18n="service-3-desc">
+                        Conseil pour l'achat, rénovation et optimisation de votre patrimoine.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Projects Teaser -->
+    <section class="py-32 relative overflow-hidden bg-white">
+        <div class="absolute -right-48 top-1/2 -translate-y-1/2 text-[16rem] font-display font-bold text-gray-100 pointer-events-none select-none">
+            WORK
+        </div>
+        
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 reveal">
+                <div>
+                    <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4" data-i18n="projects-label">03 // Portfolio</span>
+                    <h2 class="font-display text-5xl md:text-6xl font-bold text-gray-900"><span data-i18n="projects-title">SÉLECTION </span><span class="text-gray-400" data-i18n="projects-title-color">PROJETS</span></h2>
+                </div>
+                <a href="projects.html" class="mt-6 md:mt-0 btn-arch border border-gray-800 px-8 py-4 font-display uppercase tracking-[0.15em] text-xs inline-flex items-center gap-3 interactive-element text-gray-900">
+                    <span data-i18n="projects-link">Voir tous les projets</span>
+                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                </a>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="group reveal interactive-element cursor-pointer">
+                    <div class="aspect-[4/3] overflow-hidden mb-6 relative bg-gray-100 shadow-md">
+                        <img src="/images/villa.jpg" alt="Projet résidentiel" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                        <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                            <i data-lucide="plus" class="w-10 h-10 text-white"></i>
+                        </div>
+                    </div>
+                    <span class="text-gray-500 text-[10px] uppercase tracking-[0.2em]" data-i18n="project-1-cat">Résidentiel</span>
+                    <h3 class="font-display text-xl font-bold mt-2 group-hover:text-gray-600 transition-colors text-gray-900" data-i18n="project-1-title">Villa Contemporaine</h3>
+                    <p class="text-gray-500 text-xs mt-1 tracking-wider" data-i18n="project-1-loc">Gland, 2023</p>
+                </div>
+
+                <div class="group reveal interactive-element cursor-pointer" style="transition-delay: 0.1s;">
+                    <div class="aspect-[4/3] overflow-hidden mb-6 relative bg-gray-100 shadow-md">
+                        <img src="/images/bureaux.jpg" alt="Projet commercial" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                        <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                            <i data-lucide="plus" class="w-10 h-10 text-white"></i>
+                        </div>
+                    </div>
+                    <span class="text-gray-500 text-[10px] uppercase tracking-[0.2em]" data-i18n="project-2-cat">Commercial</span>
+                    <h3 class="font-display text-xl font-bold mt-2 group-hover:text-gray-600 transition-colors text-gray-900" data-i18n="project-2-title">Espace Coworking</h3>
+                    <p class="text-gray-500 text-xs mt-1 tracking-wider" data-i18n="project-2-loc">Nyon, 2022</p>
+                </div>
+
+                <div class="group reveal interactive-element cursor-pointer" style="transition-delay: 0.2s;">
+                    <div class="aspect-[4/3] overflow-hidden mb-6 relative bg-gray-100 shadow-md">
+                        <img src="/images/usine.jpg" alt="Rénovation" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                        <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                            <i data-lucide="plus" class="w-10 h-10 text-white"></i>
+                        </div>
+                    </div>
+                    <span class="text-gray-500 text-[10px] uppercase tracking-[0.2em]" data-i18n="project-3-cat">Rénovation</span>
+                    <h3 class="font-display text-xl font-bold mt-2 group-hover:text-gray-600 transition-colors text-gray-900" data-i18n="project-3-title">Réhabilitation Ferme</h3>
+                    <p class="text-gray-500 text-xs mt-1 tracking-wider" data-i18n="project-3-loc">Coppet, 2023</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="py-32 bg-gray-50 border-t border-gray-200">
+        <div class="max-w-[1000px] mx-auto px-8 lg:px-16">
+            <div class="text-center mb-16 reveal">
+                <span class="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-display block mb-4" data-i18n="testimonials-label">04 // Témoignages</span>
+                <h2 class="font-display text-4xl md:text-5xl font-bold text-gray-900"><span data-i18n="testimonials-title">AVIS </span><span class="display-outline" data-i18n="testimonials-title-outline">CLIENTS</span></h2>
+            </div>
+
+            <div class="relative reveal">
+                <div class="absolute -top-12 left-0 text-[8rem] font-display text-gray-200 leading-none">"</div>
+                
+                <div id="testimonial-container" class="relative min-h-[280px]">
+                    <div class="testimonial-slide active text-center px-4 md:px-16">
+                        <p class="text-lg md:text-xl font-light leading-relaxed text-gray-600 mb-8 italic">
+                            C'est en connaissant la qualité du service technique fourni ainsi que la facilité d'adaptation de monsieur Paulo Almeida face aux obstacles imprévus, notamment les enjeux concernant les exigences bureaucratiques, que je vous recommande très vivement la qualité de ses services.
+                        </p>
+                        <div class="mt-8">
+                            <p class="font-display text-sm font-bold text-gray-900 uppercase tracking-[0.15em]">Antonio Manuel Pinheiro</p>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-2">State Building / Security Sector Management</p>
+                        </div>
+                    </div>
+
+                    <div class="testimonial-slide hidden text-center px-4 md:px-16">
+                        <p class="text-lg md:text-xl font-light leading-relaxed text-gray-600 mb-8 italic">
+                            Paulo comprend les besoins et attentes du client, en proposant des solutions innovantes et parfaitement adaptés aux divers projets. Le suivi tout au long des travaux est impeccable, avec une attention aux détails qui fait toute la différence.
+                        </p>
+                        <div class="mt-8">
+                            <p class="font-display text-sm font-bold text-gray-900 uppercase tracking-[0.15em]">Client Privé</p>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-2">Projet Résidentiel</p>
+                        </div>
+                    </div>
+
+                    <div class="testimonial-slide hidden text-center px-4 md:px-16">
+                        <p class="text-lg md:text-xl font-light leading-relaxed text-gray-600 mb-8 italic">
+                            Bon élément, sérieux et maîtrise parfaite de Autocad et process construction. Bonne autonomie et bon project manager. Je recommande.
+                        </p>
+                        <div class="mt-8">
+                            <p class="font-display text-sm font-bold text-gray-900 uppercase tracking-[0.15em]">Ludovic DUPONT</p>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-2">Founder & General Manager at Your Concept By</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-3 mt-12">
+                    <button onclick="changeTestimonial(-1)" class="w-10 h-10 border border-gray-300 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-center interactive-element text-gray-600">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="changeTestimonial(1)" class="w-10 h-10 border border-gray-300 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-center interactive-element text-gray-600">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-arch-gray pt-24 pb-12 border-t border-arch-accent/10">
+        <div class="max-w-[1800px] mx-auto px-8 lg:px-16">
+            <div class="grid md:grid-cols-4 gap-12 mb-16">
+                <div class="md:col-span-2">
+                    <a href="index.html" class="font-display font-bold text-2xl tracking-tighter flex items-center gap-2 mb-6 interactive-element">
+                        <span class="text-arch-accent">//</span>
+                        <span>ARCHI<span class="text-arch-accent">TECH</span>TURE</span>
+                    </a>
+                    <p class="text-arch-muted text-sm leading-relaxed max-w-sm mb-6" data-i18n="footer-desc">
+                        Atelier d'architecture Sàrl basé à Gland, Suisse. Réalisation de projets immobiliers sous mandat d'architecte ou en entreprise totale.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 border border-arch-accent/20 hover:border-arch-accent hover:bg-arch-accent hover:text-arch-dark transition-all flex items-center justify-center interactive-element">
+                            <i data-lucide="instagram" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 border border-arch-accent/20 hover:border-arch-accent hover:bg-arch-accent hover:text-arch-dark transition-all flex items-center justify-center interactive-element">
+                            <i data-lucide="linkedin" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-arch-accent" data-i18n="footer-nav">Navigation</h4>
+                    <ul class="space-y-3 text-sm text-arch-muted">
+                        <li><a href="index.html" class="hover:text-arch-light transition-colors interactive-element" data-i18n="nav-home">Accueil</a></li>
+                        <li><a href="about.html" class="hover:text-arch-light transition-colors interactive-element" data-i18n="nav-about">L'Atelier</a></li>
+                        <li><a href="projects.html" class="hover:text-arch-light transition-colors interactive-element" data-i18n="nav-projects">Projets</a></li>
+                        <li><a href="contact.html" class="hover:text-arch-light transition-colors interactive-element" data-i18n="nav-contact">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-display uppercase text-xs tracking-[0.2em] mb-6 text-arch-accent" data-i18n="footer-contact">Contact</h4>
+                    <ul class="space-y-3 text-sm text-arch-muted">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 text-arch-accent"></i>
+                            <span>Route de Suisse 42<br>1196 Gland, Suisse</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <i data-lucide="mail" class="w-4 h-4 text-arch-accent"></i>
+                            <a href="mailto:contact@architechture.ch" class="hover:text-arch-light transition-colors">contact@architechture.ch</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-arch-accent/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-arch-muted uppercase tracking-wider">
+                <p>&copy; 2026 Architechture Sàrl. <span data-i18n="footer-rights">Tous droits réservés.</span></p>
+                <div class="flex gap-8">
+                    <a href="#" class="hover:text-arch-light transition-colors interactive-element" data-i18n="footer-legal">Mentions légales</a>
+                    <a href="#" class="hover:text-arch-light transition-colors interactive-element" data-i18n="footer-privacy">Confidentialité</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // lang switcher
+        const translations = {
+            fr: {
+                'nav-home': 'Accueil',
+                'nav-about': 'L\'Atelier',
+                'nav-projects': 'Projets',
+                'nav-contact': 'Contact',
+                'hero-title-1': 'DESIGN',
+                'hero-title-2': 'INNOVANT',
+                'hero-subtitle': '& ARCHITECTURE',
+                'hero-desc': 'Réalisez votre projet immobilier sous mandat d\'architecte ou en entreprise totale à ',
+                'hero-location': 'Gland, Suisse',
+                'hero-cta-1': 'Démarrer un projet',
+                'hero-cta-2': 'Voir les réalisations',
+                'hero-stats': 'Projets réalisés',
+                'innovation-label': '01 // Concept',
+                'innovation-title-1': 'Ici l\'innovation',
+                'innovation-title-2': 'rencontre',
+                'innovation-title-3': 'l\'architecture',
+                'innovation-desc': 'Architechture – atelier d\'architecture Sàrl développe de manière indépendante ou en consortium, multiples projets pour des clients diversifiés. Notre approche combine technique rigoureuse et vision créative.',
+                'innovation-tag-1': 'Design sur mesure',
+                'innovation-tag-2': 'Expertise Suisse',
+                'innovation-link': 'Découvrir l\'atelier',
+                'services-label': '02 // Expertise',
+                'services-title': 'NOS ',
+                'services-title-outline': 'SERVICES',
+                'services-link': 'Tous les services',
+                'service-1-title': 'Conseil & Pilotage',
+                'service-1-desc': 'Pilotage de votre projet dès les premières esquisses jusqu\'à la livraison finale.',
+                'service-2-title': 'Mandat d\'Architecte',
+                'service-2-desc': 'Réalisation clé en main sous mandat d\'architecte ou en entreprise totale.',
+                'service-3-title': 'Optimisation',
+                'service-3-desc': 'Conseil pour l\'achat, rénovation et optimisation de votre patrimoine.',
+                'projects-label': '03 // Portfolio',
+                'projects-title': 'SÉLECTION ',
+                'projects-title-color': 'PROJETS',
+                'projects-link': 'Voir tous les projets',
+                'project-1-cat': 'Résidentiel',
+                'project-1-title': 'Villa Contemporaine',
+                'project-1-loc': 'Gland, 2023',
+                'project-2-cat': 'Commercial',
+                'project-2-title': 'Espace Coworking',
+                'project-2-loc': 'Nyon, 2022',
+                'project-3-cat': 'Rénovation',
+                'project-3-title': 'Réhabilitation Ferme',
+                'project-3-loc': 'Coppet, 2023',
+                'testimonials-label': '04 // Témoignages',
+                'testimonials-title': 'AVIS ',
+                'testimonials-title-outline': 'CLIENTS',
+                'footer-desc': 'Atelier d\'architecture Sàrl basé à Gland, Suisse. Réalisation de projets immobiliers sous mandat d\'architecte ou en entreprise totale.',
+                'footer-nav': 'Navigation',
+                'footer-contact': 'Contact',
+                'footer-rights': 'Tous droits réservés.',
+                'footer-legal': 'Mentions légales',
+                'footer-privacy': 'Confidentialité'
+            },
+            en: {
+                'nav-home': 'Home',
+                'nav-about': 'The Studio',
+                'nav-projects': 'Projects',
+                'nav-contact': 'Contact',
+                'hero-title-1': 'INNOVATIVE',
+                'hero-title-2': 'DESIGN',
+                'hero-subtitle': '& ARCHITECTURE',
+                'hero-desc': 'Realize your real estate project under architect mandate or as a general contractor in ',
+                'hero-location': 'Gland, Switzerland',
+                'hero-cta-1': 'Start a project',
+                'hero-cta-2': 'View projects',
+                'hero-stats': 'Projects completed',
+                'innovation-label': '01 // Concept',
+                'innovation-title-1': 'Where innovation',
+                'innovation-title-2': 'meets',
+                'innovation-title-3': 'architecture',
+                'innovation-desc': 'Architechture – architecture workshop Ltd develops independently or in consortium, multiple projects for diverse clients. Our approach combines rigorous technique and creative vision.',
+                'innovation-tag-1': 'Custom design',
+                'innovation-tag-2': 'Swiss expertise',
+                'innovation-link': 'Discover the studio',
+                'services-label': '02 // Expertise',
+                'services-title': 'OUR ',
+                'services-title-outline': 'SERVICES',
+                'services-link': 'All services',
+                'service-1-title': 'Consulting & Management',
+                'service-1-desc': 'Managing your project from initial sketches to final delivery.',
+                'service-2-title': 'Architect Mandate',
+                'service-2-desc': 'Turnkey realization under architect mandate or as general contractor.',
+                'service-3-title': 'Optimization',
+                'service-3-desc': 'Advice for purchase, renovation and optimization of your assets.',
+                'projects-label': '03 // Portfolio',
+                'projects-title': 'PROJECT ',
+                'projects-title-color': 'SELECTION',
+                'projects-link': 'View all projects',
+                'project-1-cat': 'Residential',
+                'project-1-title': 'Contemporary Villa',
+                'project-1-loc': 'Gland, 2023',
+                'project-2-cat': 'Commercial',
+                'project-2-title': 'Coworking Space',
+                'project-2-loc': 'Nyon, 2022',
+                'project-3-cat': 'Renovation',
+                'project-3-title': 'Farm Rehabilitation',
+                'project-3-loc': 'Coppet, 2023',
+                'testimonials-label': '04 // Testimonials',
+                'testimonials-title': 'CLIENT ',
+                'testimonials-title-outline': 'REVIEWS',
+                'footer-desc': 'Architecture workshop Ltd based in Gland, Switzerland. Realization of real estate projects under architect mandate or as general contractor.',
+                'footer-nav': 'Navigation',
+                'footer-contact': 'Contact',
+                'footer-rights': 'All rights reserved.',
+                'footer-legal': 'Legal notice',
+                'footer-privacy': 'Privacy'
+            }
+        };
+
+        function switchLanguage(lang) {
+            if (!translations[lang]) return;
+            
+            // Update all elements with data-i18n attribute
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[lang][key]) {
+                    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                        el.placeholder = translations[lang][key];
+                    } else {
+                        el.textContent = translations[lang][key];
+                    }
+                }
+            });
+
+            // Update HTML lang attribute
+            document.documentElement.lang = lang;
+            
+            // Save preference
+            localStorage.setItem('archLang', lang);
+
+            // Update buttons visual state
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('text-gray-900', 'font-medium', 'font-bold');
+                btn.classList.add('text-gray-400');
+                if (btn.getAttribute('data-lang') === lang) {
+                    btn.classList.remove('text-gray-400');
+                    btn.classList.add('text-gray-900', 'font-medium');
+                }
+            });
+        }
+
+        // icons
+        lucide.createIcons();
+
+        // loader
+        const loader = document.getElementById('loader');
+        const counter = document.getElementById('counter');
+        let count = 0;
+        
+        const loaderInterval = setInterval(() => {
+            count += Math.floor(Math.random() * 15) + 5;
+            if (count >= 100) {
+                count = 100;
+                clearInterval(loaderInterval);
+                setTimeout(() => {
+                    loader.classList.add('hidden');
+                    // Trigger reveal animations after loader
+                    setTimeout(() => {
+                        document.querySelectorAll('.reveal').forEach((el, i) => {
+                            setTimeout(() => el.classList.add('active'), i * 100);
+                        });
+                    }, 400);
+                }, 400);
+            }
+            counter.textContent = count;
+        }, 80);
+
+        // cursor
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const interactiveElements = document.querySelectorAll('.interactive-element, a, button');
+
+        let mouseX = 0, mouseY = 0;
+        let outlineX = 0, outlineY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            cursorDot.style.left = mouseX + 'px';
+            cursorDot.style.top = mouseY + 'px';
+        });
+
+        // Smooth follow for outline
+        function animateOutline() {
+            outlineX += (mouseX - outlineX) * 0.15;
+            outlineY += (mouseY - outlineY) * 0.15;
+            
+            cursorOutline.style.left = outlineX + 'px';
+            cursorOutline.style.top = outlineY + 'px';
+            
+            requestAnimationFrame(animateOutline);
+        }
+        animateOutline();
+
+        // Cursor states
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hover'));
+        });
+
+        document.addEventListener('mousedown', () => cursorOutline.classList.add('click'));
+        document.addEventListener('mouseup', () => cursorOutline.classList.remove('click'));
+
+        // menu mobile
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Navbar scroll effect
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 100) {
+                navbar.classList.add('bg-arch-dark/95', 'backdrop-blur-md', 'border-b', 'border-arch-accent/10');
+            } else {
+                navbar.classList.remove('bg-arch-dark/95', 'backdrop-blur-md', 'border-b', 'border-arch-accent/10');
+            }
+        });
+
+        // slider avis
+        let currentTestimonial = 0;
+        const slides = document.querySelectorAll('.testimonial-slide');
+        
+        function changeTestimonial(direction) {
+            slides[currentTestimonial].classList.add('hidden');
+            slides[currentTestimonial].classList.remove('active');
+            currentTestimonial = (currentTestimonial + direction + slides.length) % slides.length;
+            slides[currentTestimonial].classList.remove('hidden');
+            slides[currentTestimonial].classList.add('active');
+        }
+
+        // Auto-advance testimonials
+        setInterval(() => changeTestimonial(1), 8000);
+
+        // animations scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // switch lang
+        const langBtns = document.querySelectorAll('.lang-btn');
+        langBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const lang = btn.getAttribute('data-lang');
+                if (lang === 'de') {
+                    alert('La version allemande arrive bientôt / German version coming soon');
+                    return;
+                }
+                switchLanguage(lang);
+            });
+        });
+
+        // Load saved language preference
+        const savedLang = localStorage.getItem('archLang') || 'fr';
+        if (savedLang !== 'fr') {
+            switchLanguage(savedLang);
+        }
+    </script>
+</body>
+</html>
